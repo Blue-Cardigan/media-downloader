@@ -89,8 +89,10 @@ def fake_direct(monkeypatch, media):
     def fetch(url, video_id, options, staging, deadline, log):
         calls.append((url, options))
         source = media["audio"] if options["mode"] == "audio" else media["video"]
-        destination = staging / source.name
+        destination = staging / (video_id + (".m4a" if options["mode"] == "audio" else ".mp4"))
         shutil.copyfile(source, destination)
+        if options["mode"] == "both":
+            shutil.copyfile(media["audio"], staging / (video_id + ".m4a"))
         return 'A / title; $(touch SHOULD_NOT_EXIST)', destination
     monkeypatch.setattr(api, "_direct", fetch)
     return calls

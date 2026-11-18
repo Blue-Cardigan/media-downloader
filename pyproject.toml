@@ -4,8 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "media-downloader"
-version = "0.1.0"
-description = "A bounded YouTube download callable and JSON command-line interface"
+version = "0.2.0"
+description = "Parallel yt-dlp automation with deadlines, verified files, and structured results"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["yt-dlp[default]>=2026.10.21", "requests>=2.32.0"]
 
@@ -14,6 +15,10 @@ test = ["pytest>=8"]
 
 [project.scripts]
 media-download = "media_downloader.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/Blue-Cardigan/media-downloader"
+Issues = "https://github.com/Blue-Cardigan/media-downloader/issues"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

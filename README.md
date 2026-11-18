@@ -1,20 +1,25 @@
 # media-downloader
 
-A Python callable and JSON CLI for downloading YouTube video, audio, or both. Submit one URL or a batch, with bounded parallel downloads, queuing, and automatic retries. It defaults to local `yt-dlp`; hosted use is explicit.
+A Python API and JSON CLI for reliable, parallel automation around [yt-dlp](https://github.com/yt-dlp/yt-dlp). Submit individual YouTube URLs and receive ordered results with verified file paths, media facts, hashes, and structured errors.
+
+yt-dlp handles extraction, format selection, transfers, transport retries, and audio conversion. This package adds bounded parallel jobs, retry scheduling, operation deadlines, validated cache receipts, and publication after validation. It runs yt-dlp as a subprocess so the operation deadline can stop it.
+
+Use yt-dlp directly when its CLI, download archive, and metadata output meet your needs. This wrapper is useful when another program needs several videos downloading at once and a consistent success/error result for every input. yt-dlp's `--concurrent-fragments` parallelizes fragments within one video; this package's `--workers` parallelizes independent video jobs.
 
 ## Setup
 
-Requires Python 3.12+, Node, ffmpeg and ffprobe on `PATH`.
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/), ffmpeg, ffprobe, and a supported Deno or Node runtime on `PATH`. The `yt-dlp[default]` dependency includes the JavaScript solver package. Automatic runtime selection prefers Deno, then Node; `--js-runtime node` or `--js-runtime deno` selects one explicitly. See [yt-dlp's runtime requirements](https://github.com/yt-dlp/yt-dlp/wiki/EJS).
 
 ```sh
-cd /Users/cardigan/Documents/Code/media-downloader
+git clone https://github.com/Blue-Cardigan/media-downloader.git
+cd media-downloader
 uv sync --extra test
 ```
 
-## Call from another session
+## Single URL
 
 ```sh
-uv run --project /Users/cardigan/Documents/Code/media-downloader media-download \
+uv run media-download \
   'https://www.youtube.com/watch?v=VIDEO_ID_HERE' \
   --output-dir "$HOME/Downloads/media-downloads" --mode both --max-height 1080
 ```
@@ -24,7 +29,7 @@ from media_downloader import download, DownloadError
 
 result = download(
     "https://www.youtube.com/watch?v=VIDEO_ID_HERE",
-    output_dir="/Users/cardigan/Downloads/media-downloads",
+    output_dir="./downloads",
     mode="both", max_height=1080, audio_format="m4a", timeout=1800,
 )
 print(result["files"])
@@ -58,7 +63,11 @@ for item in batch["results"]:
     print(item["url"], item["status"], item["attempts"])
 ```
 
-The default is three concurrent downloads; additional videos wait in a queue. Transient direct-backend failures get up to two additional attempts, with delays of 1 then 2 seconds by default. Delays double up to 30 seconds, and waiting retries leave workers available for other videos. Set `retries=0` / `--retries 0` to disable these additional attempts. Permanent errors, such as denied access, invalid inputs, output conflicts, or verification failures, are not retried. Existing yt-dlp transport retries and its one extraction refresh remain in effect within an attempt.
+The default is three concurrent downloads; additional videos wait in a queue. Transient direct-backend job failures get up to two additional attempts, with delays of 1 then 2 seconds by default. Delays double up to 30 seconds, and waiting retries leave workers available for other videos. Set `retries=0` / `--retries 0` to disable these additional job attempts. Denied access, invalid inputs, output conflicts, and verification failures are not retried.
+
+Within each job attempt, yt-dlp handles HTTP, fragment, file-access, and supported extractor retries. `transport_retries=2` / `--transport-retries 2` controls their native retry counts. Each retry category uses yt-dlp's exponential delay starting at 1 second and capped at 30 seconds. Setting both job retries and transport retries to zero disables configured retry loops. There is no additional custom extraction retry or automatic switch to a different protocol after access is refused.
+
+`fragment_workers=1` / `--fragment-workers 1` sets yt-dlp's concurrent fragments per job. Increase it separately from `workers`; both settings contribute to network concurrency. The wrapper always passes `--abort-on-unavailable-fragments`, so a missing fragment fails the job rather than silently producing an incomplete video. Runtime and transfer settings do not invalidate a verified cache receipt, because they do not change the requested output format.
 
 Results remain in input order, and failures do not stop other URLs. Duplicate URLs for the same video share one job, including alternate YouTube URL forms and with `overwrite=True`; each input still gets its own result. Each video's timeout starts when first dispatched and covers its attempts and retry waits; initial queue time is excluded. This queue is in memory for the current invocation; restart with the same URLs to reuse validated cached files.
 
@@ -84,6 +93,11 @@ Basic ffprobe checks always run, including with `--no-verify`. Default verificat
 
 The package targets macOS/Linux (`fcntl` locks and atomic hard-link publication); Windows support is not implemented.
 
+## Development
+
+Tests use fake downloads and generated local media. The native integration tests run the real yt-dlp and FFmpeg pipeline against a loopback HTTP server; no YouTube connection or hosted account is required.
+
 ```sh
 uv run --extra test pytest -q
+uv build
 ```

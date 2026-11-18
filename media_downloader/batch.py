@@ -7,12 +7,13 @@ import heapq
 import math
 import time
 
-from .api import DownloadError, _validate_options, download, normalize_url
+from .api import DownloadError, _validate_options, _validate_transport, download, normalize_url
 
 
 def download_many(urls, *, workers=3, retries=2, retry_delay=1.0,
                   output_dir=None, mode="both", max_height=1080, audio_format="m4a",
-                  backend="direct", timeout=1800, overwrite=False, verify=True):
+                  backend="direct", timeout=1800, overwrite=False, verify=True,
+                  fragment_workers=1, transport_retries=2, js_runtime="auto"):
     """Download an iterable of URLs, returning one outcome per input in order.
 
     Only ``workers`` jobs are submitted at once. Transient direct failures are
@@ -29,6 +30,7 @@ def download_many(urls, *, workers=3, retries=2, retry_delay=1.0,
             or not math.isfinite(retry_delay) or retry_delay < 0):
         raise DownloadError("invalid_argument", "retry_delay must be a finite nonnegative number of seconds")
     _validate_options(mode, max_height, audio_format, backend, timeout, overwrite, verify)
+    _validate_transport(fragment_workers, transport_retries, js_runtime)
     if isinstance(urls, (str, bytes)):
         raise DownloadError("invalid_argument", "urls must be a nonempty iterable of YouTube URLs")
     try:
@@ -62,12 +64,14 @@ def download_many(urls, *, workers=3, retries=2, retry_delay=1.0,
         finish(job, error.to_dict())
 
     options = dict(output_dir=output_dir, mode=mode, max_height=max_height,
-                   audio_format=audio_format, backend=backend, overwrite=overwrite, verify=verify)
+                   audio_format=audio_format, backend=backend, overwrite=overwrite, verify=verify,
+                   fragment_workers=fragment_workers, transport_retries=transport_retries,
+                   js_runtime=js_runtime)
     ready = deque(jobs.values())
     delayed = []
     running = {}
     sequence = 0
-    # No executor (or filesystem work) is needed for an entirely invalid batch.
+    # No worker threads or filesystem work start for an entirely invalid batch.
     with ThreadPoolExecutor(max_workers=min(workers, max(1, len(jobs)))) as executor:
         while ready or delayed or running:
             now = time.monotonic()
