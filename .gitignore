@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+dist/
+*.egg-info/
+
+# Credentials, generated media, and local diagnostic state.
+.env
+.env.*
+!.env.example
+.DS_Store
+downloads/
+.media-downloader/
+*.mp4
+*.m4a
+*.mp3
+*.webm
+*.mkv
+*.part
+
+# Raw third-party pages and local experiment captures; retain outside Git.
+research/
