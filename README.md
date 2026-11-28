@@ -75,6 +75,39 @@ Batch JSON contains `status` (`completed`, `partial`, or `error`), `total`, `suc
 
 Hosted conversions are queued and parallelized, but failed jobs are never automatically resubmitted: the hosted creation endpoint can start a billed conversion even when its response is lost. Hosted use remains explicit.
 
+## Transcription and frames
+
+After a download, or on any local audio or video file, two optional analyses write their output beside the file:
+
+```sh
+# on downloaded files
+uv run media-download 'https://youtu.be/VIDEO_ID' --output-dir ./downloads --transcribe --frames --contact-sheet
+# on files you already have (any source)
+uv run media-analyse clip.mp4 --transcribe --language en --frames --frame-scene 0.3 --contact-sheet
+```
+
+```python
+from media_downloader import analyse, extract_frames, transcribe
+
+words = transcribe("clip.mp4", language="en")["words"]            # [{"w", "start", "end"}], seconds
+index = extract_frames("clip.mp4", "clip.frames", scene=0.3)      # {"frames": [{"t", "path"}], ...}
+```
+
+- **Transcription** sends 30-second, 16 kHz mono chunks to Cloudflare Workers AI Whisper
+  (`@cf/openai/whisper-large-v3-turbo`), four at a time, and returns the text, segments and per-word timestamps on the
+  file's own clock, in `<stem>.transcript.json`. It needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token
+  with Workers AI access), from the environment or `--env-file`. The token is never written to output or logs. Billing
+  is per audio minute (about $0.0005/min). `--max-dollars` (default 1) refuses a file whose estimate is higher before
+  anything is sent. 5xx and 429 responses are retried twice; refusals (401/403) are not. A word spoken across a
+  30-second cut can be split or dropped.
+- **Frames** come from one local ffmpeg pass with exact timestamps: every `--frame-every` seconds (default 1), at scene
+  cuts above `--frame-scene` (the first frame is always kept), or at given times (Python `times=`). They are written to
+  `<stem>.frames/` with an index, `frames.json`. `--contact-sheet` tiles them 6×2 into `sheet-NN.jpg`, which is handy
+  for reading a whole video at a glance. Text in the frames is not read (no OCR).
+
+Analysis failures are reported per file (`analysis_error`) and make the CLI exit 1, without affecting the download
+results.
+
 ## Hosted API
 
 ```sh
