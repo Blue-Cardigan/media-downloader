@@ -108,6 +108,12 @@ index = extract_frames("clip.mp4", "clip.frames", scene=0.3)      # {"frames": [
 Analysis failures are reported per file (`analysis_error`) and make the CLI exit 1, without affecting the download
 results.
 
+## Content analysis
+
+`media_downloader.content` holds reusable post and content analysis (corpus store, taxonomy checks,
+YouTube collection, labelling batches, age-adjusted resonance, a hierarchical taste model and screen-recording
+analysis). See [CONTENT.md](CONTENT.md).
+
 ## Hosted API
 
 ```sh

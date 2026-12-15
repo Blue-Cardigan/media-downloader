@@ -11,7 +11,8 @@ requires-python = ">=3.12"
 dependencies = ["yt-dlp[default]>=2026.10.21", "requests>=2.32.0"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+content = ["numpy>=2.0", "Pillow>=10"]
+test = ["pytest>=8", "numpy>=2.0", "Pillow>=10"]
 
 [project.scripts]
 media-download = "media_downloader.__main__:main"
