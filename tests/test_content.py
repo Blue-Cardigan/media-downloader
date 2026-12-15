@@ -206,7 +206,9 @@ def test_event_cues_and_sidecars(tmp_path):
     assert recording.load_events(asset) is None
     recording.events_path(asset).write_text(json.dumps({"events": [{"t": 2, "kind": "tap"}, {"t": 1, "kind": "tap"}]}))
     assert [e["t"] for e in recording.load_events(asset)] == [1, 2]
-    recording.events_path(asset).write_text(json.dumps([{"t": -1, "kind": "tap"}]))
+    recording.events_path(asset).write_text(json.dumps([{"t": -1, "kind": "tap"}, "x", {"t": 3, "kind": "wrong"}]))
+    assert recording.load_events(asset) == [{"t": 3, "kind": "wrong"}]
+    recording.events_path(asset).write_text(json.dumps({"other": 1}))
     with pytest.raises(ValueError):
         recording.load_events(asset)
     with pytest.raises(ValueError):

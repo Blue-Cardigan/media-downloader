@@ -43,7 +43,8 @@ def events_path(asset) -> Path:
 
 
 def load_events(asset):
-    """Validated events from the asset's sidecar, sorted by time; None when there is no sidecar."""
+    """Events from the asset's sidecar (a list, or {"events": [...]}), sorted by time; entries without a
+    numeric t >= 0 and a string kind are dropped. None when there is no sidecar."""
     path = events_path(asset)
     if not path.is_file():
         return None
@@ -51,11 +52,9 @@ def load_events(asset):
     if isinstance(events, dict):
         events = events.get("events")
     if not isinstance(events, list):
-        raise ValueError(f"{path.name}: events must be a JSON list")
-    for e in events:
-        if not isinstance(e, dict) or type(e.get("t")) not in (int, float) or e["t"] < 0 \
-                or not isinstance(e.get("kind"), str):
-            raise ValueError(f"{path.name}: each event needs t >= 0 seconds and a kind")
+        raise ValueError(f"{path.name}: events must be a list or {{\"events\": [...]}}")
+    events = [e for e in events if isinstance(e, dict) and type(e.get("t")) in (int, float) and e["t"] >= 0
+              and isinstance(e.get("kind"), str)]
     return sorted(events, key=lambda e: e["t"])
 
 
