@@ -127,13 +127,14 @@ def analyse_asset(source, out_dir, *, frame_every=1.0, scene=None, contact_sheet
     return entry
 
 
-def analyse_assets(assets_dir, out_dir, *, relative_to=None, **options):
-    """Analyse every asset in ``assets_dir`` (skipping hidden files and event sidecars) into
+def analyse_assets(assets_dir, out_dir, *, relative_to=None, exclude=(), **options):
+    """Analyse every asset in ``assets_dir`` (skipping hidden files, JSON files such as event sidecars,
+    and names in ``exclude``) into
     ``out_dir/<stem>/`` and write ``out_dir/analysis.json`` = {"assets": [...]}."""
     assets_dir, out_dir = Path(assets_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     sources = [p for p in sorted(assets_dir.iterdir())
-               if p.is_file() and not p.name.startswith(".") and not p.name.endswith(EVENTS_SUFFIX)]
+               if p.is_file() and not p.name.startswith(".") and p.suffix.lower() != ".json" and p.name not in exclude]
     entries = []
     for source in sources:
         # Include the extension in the directory if two assets share a stem.

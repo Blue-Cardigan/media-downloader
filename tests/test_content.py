@@ -221,6 +221,8 @@ def test_analyse_assets_with_fake_analysis(tmp_path):
     Image.new("RGB", (320, 640)).save(assets / "quiz.jpg")
     (assets / "quiz.events.json").write_text(json.dumps([{"t": .5, "kind": "tap"}]))
     (assets / "clip.mp4").write_bytes(b"x")
+    (assets / "sources.json").write_text("{}")
+    (assets / "notes.txt").write_text("x")
     calls = []
 
     def run(media, **kw):
@@ -234,7 +236,7 @@ def test_analyse_assets_with_fake_analysis(tmp_path):
         return {"frames": {"dir": str(frames)}, "transcript": {"path": str(transcript)}}
 
     facts = dict(duration=4, width=1080, height=1920, fps=30, has_audio=True)
-    summary = recording.analyse_assets(assets, tmp_path / "analysis", relative_to=tmp_path, scene=.3, transcribe=True,
+    summary = recording.analyse_assets(assets, tmp_path / "analysis", relative_to=tmp_path, exclude={"notes.txt"}, scene=.3, transcribe=True,
                                        facts=facts, run=run)
     clip, quiz = summary["assets"]
     assert quiz["width"] == 320 and quiz["events"] == [{"t": .5, "kind": "tap"}] and quiz["transcript_words"] is None
